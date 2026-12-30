@@ -1,4 +1,4 @@
-name: Build release APK
+name: Build signed release APK
 
 on:
   workflow_dispatch:
@@ -21,15 +21,30 @@ jobs:
           mkdir -p src
           unzip -q PaperKit-source.zip -d src
 
+      - name: Prepare signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: python3 scripts/prepare_signing.py
+
       - name: Get dependencies
         run: cd src && flutter pub get
 
-      - name: Build release APK
+      - name: Build signed release APK
         run: cd src && flutter build apk --release
 
-      - name: Upload APK
+      - name: Verify APK signature
+        run: |
+          APK=src/build/app/outputs/flutter-apk/app-release.apk
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: paperkit-release-apk
+          name: paperkit-signed-apk
           path: src/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
