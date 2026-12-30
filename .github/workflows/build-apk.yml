@@ -19,7 +19,7 @@ jobs:
       - name: Unzip source
         run: |
           mkdir -p src
-          unzip -q files/PaperKit-source.zip -d src
+          unzip -q PaperKit-source.zip -d src
 
       - name: Get dependencies
         run: cd src && flutter pub get
